@@ -36,7 +36,7 @@ All service-to-service traffic uses internal `*.apps.internal` routes (container
 ## Run locally
 
 ```bash
-./mvnw spring-boot:run   # needs a local Postgres, see src/main/resources/application.yaml
+mvn spring-boot:run   # needs a local Postgres, see src/main/resources/application.yaml
 ```
 
 ## Deploy to Tanzu Platform (Cloud Foundry)
