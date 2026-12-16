@@ -17,6 +17,6 @@ spring:
         name: hospital-ehr-mcp-server
         version: 1.0.0
         type: SYNC
-        protocol: STREAMABLE
+        protocol: STATELESS
         streamable-http:
           mcp-endpoint: /mcp

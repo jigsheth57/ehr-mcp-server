@@ -11,7 +11,7 @@ MCP (Model Context Protocol) server that exposes patient Electronic Health Recor
 
 ## Stack
 
-Spring Boot 4.1.x, Spring AI 2.0.x MCP server (streamable HTTP at `/mcp`), Spring Data JPA, PostgreSQL, Java 17.
+Spring Boot 4.1.x, Spring AI 2.0.x MCP server (stateless streamable HTTP at `/mcp`), Spring Data JPA, PostgreSQL, Java 17.
 
 ## Architecture
 
@@ -24,14 +24,14 @@ This service is one component of the **Multi-Agent Clinical Triage System**. The
 Browser ─SSO─> clinical-triage-sso-gateway ─> clinical-triage-ui ─> triage-orchestrator-agent
                 (p-identity)                    (React + nginx)       │ A2A (JSON-RPC)
                                                                       v
-                                                               pharmacist-agent ─MCP─> ehr-mcp-server ─> Postgres
+                                                               pharmacist-agent ─MCP─> mcp-gateway ─> ehr-mcp-server ─> Postgres
                                                                       │
                                                                clinical-llm (ai-models, OpenAI-compatible)
 ```
 
-All service-to-service traffic uses internal `*.apps.internal` routes (container-to-container), each hop allowed by an explicit `cf add-network-policy`. Only the SSO gateway has a public route.
+The pharmacist reaches EHR tools only via the MCP Gateway (no direct network policy to ehr-mcp). All service-to-service traffic uses internal `*.apps.internal` routes (container-to-container), each hop allowed by an explicit `cf add-network-policy`. Only the SSO gateway has a public route.
 
-**Role here:** tool server, called by `pharmacist-agent` over C2C. Reachable only at `ehr-mcp.apps.internal`.
+**Role here:** tool server, called by `pharmacist-agent` **only through the MCP Gateway** (`clinical-mcp-gateway-1`, `<gateway>/ehr-mcp/mcp`). Internal route `ehr-mcp.apps.internal`; no direct network policy from the agent.
 
 ## Run locally
 
@@ -44,7 +44,6 @@ mvn spring-boot:run   # needs a local Postgres, see src/main/resources/applicati
 ```bash
 mvn clean package -DskipTests
 cf push                                   # manifest.yaml; binds ehr-postgres-db, route ehr-mcp.apps.internal
-cf add-network-policy pharmacist-agent ehr-mcp --protocol tcp --port 8080
 ```
 
-Optionally register it behind the `mcp-gateway` service (see the deployment guide).
+Bind it to the `mcp-gateway` service (`cf bind-service ehr-mcp clinical-mcp-gateway-1`) so the gateway exposes it at `/ehr-mcp/mcp`.
